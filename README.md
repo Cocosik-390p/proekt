@@ -49,9 +49,13 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Уникальный номер игры |
+
 | title | VARCHAR(150) | NOT NULL | Нет | Название настольной игры |
+
 | price | NUMERIC(10, 2) | NOT NULL, CHECK (price > 0) | Нет | Цена продажи одной коробки |
+
 | stock_qty | INT | NOT NULL, CHECK (stock_qty >= 0) | Нет | Сколько коробок сейчас на складе |
+
 
 4. orders (Заказы)
 Фиксирует факт покупки: кто купил, кто продал и когда.
@@ -59,10 +63,15 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Номер заказа |
+
 | client_id | INT | FOREIGN KEY -> clients(id) | Да | Покупатель (может быть NULL, если покупка без карты) |
+
 | employee_id | INT | FOREIGN KEY -> employees(id), NOT NULL | Нет | Продавец, оформивший заказ |
+
 | created_at | TIMESTAMP | NOT NULL, DEFAULT NOW() | Нет | Дата и время оформления заказа |
+
 | status | VARCHAR(30) | NOT NULL | Нет | Статус (например, «Оформлен», «Выдан») |
+
 
 5. order_items (Позиции заказа — связующая таблица)
 Связывает заказы и игры, так как в одном заказе может быть много игр.
@@ -70,10 +79,15 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Уникальный номер записи |
+
 | order_id | INT | FOREIGN KEY -> orders(id), NOT NULL | Нет | Ссылка на заказ |
+
 | game_id | INT | FOREIGN KEY -> games(id), NOT NULL | Нет | Ссылка на игру |
+
 | quantity | INT | NOT NULL, CHECK (quantity > 0) | Нет | Сколько коробок этой игры купили |
+
 | unit_price | NUMERIC(10, 2) | NOT NULL | Нет | Цена игры на момент продажи |
+
 
 6. suppliers (Поставщики)
 Список компаний, у которых магазин закупает игры.
@@ -81,8 +95,11 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Уникальный номер поставщика |
+
 | company_name | VARCHAR(100) | NOT NULL | Нет | Название компании-поставщика |
+
 | contact_info | VARCHAR(150) | — | Да | Телефон или почта менеджера |
+
 
 7. supplies (Поставки)
 Учёт поступления новых партий игр на склад.
@@ -90,10 +107,15 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Номер накладной поставки |
+
 | supplier_id | INT | FOREIGN KEY -> suppliers(id), NOT NULL | Нет | От кого приехал товар |
+
 | game_id | INT | FOREIGN KEY -> games(id), NOT NULL | Нет | Какая игра приехала |
+
 | quantity | INT | NOT NULL, CHECK (quantity > 0) | Нет | Сколько коробок привезли |
+
 | supply_date | DATE | NOT NULL | Нет | Дата поступления на склад |
+
 
 
 ---
