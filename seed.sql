@@ -1,3 +1,13 @@
+TRUNCATE TABLE 
+    order_items, 
+    orders, 
+    supplies, 
+    games, 
+    suppliers, 
+    clients, 
+    employees 
+RESTART IDENTITY CASCADE;
+
 INSERT INTO employees (full_name, position) VALUES
 ('Иванов Алексей Петрович', 'Старший продавец'),
 ('Смирнова Елена Сергеевна', 'Продавец-консультант'),
@@ -105,8 +115,8 @@ INSERT INTO orders (client_id, employee_id, created_at, status) VALUES
 (16, 7, '2026-11-27 11:45:00', 'Выдан'),
 (17, 8, '2026-11-28 19:30:00', 'Выдан'),
 (18, 9, '2026-11-30 15:20:00', 'Выдан'),
-(NULL, 10, '2026-12-01 10:00:00', 'Оформлен'),
-(NULL, 11, '2026-12-01 12:30:00', 'Оформлен');
+(19, 10, '2026-12-01 10:00:00', 'Оформлен'),
+(20, 11, '2026-12-01 12:30:00', 'Оформлен');
 
 INSERT INTO order_items (order_id, game_id, quantity, unit_price) VALUES
 (1, 1, 1, 2490.00),
@@ -151,3 +161,11 @@ INSERT INTO supplies (supplier_id, game_id, quantity, supply_date) VALUES
 (14, 18, 3, '2026-11-20'),
 (15, 19, 2, '2026-11-22'),
 (1, 1, 5, '2026-12-01');
+
+SELECT 'employees' AS table_name, COUNT(*) AS row_count FROM employees
+UNION ALL SELECT 'clients', COUNT(*) FROM clients
+UNION ALL SELECT 'games', COUNT(*) FROM games
+UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
+UNION ALL SELECT 'orders', COUNT(*) FROM orders
+UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
+UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;

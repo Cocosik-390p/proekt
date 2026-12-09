@@ -39,7 +39,7 @@ CREATE TABLE suppliers (
 -- 5. Заказы
 CREATE TABLE orders (
     id SERIAL PRIMARY KEY,
-    client_id INT REFERENCES clients(id),
+    client_id INT NOT NULL REFERENCES clients(id),
     employee_id INT NOT NULL REFERENCES employees(id),
     created_at TIMESTAMP NOT NULL DEFAULT NOW(),
     status VARCHAR(30) NOT NULL
@@ -62,11 +62,3 @@ CREATE TABLE supplies (
     quantity INT NOT NULL CHECK (quantity > 0),
     supply_date DATE NOT NULL
 );
-
-SELECT 'employees', COUNT(*) FROM employees UNION ALL
-SELECT 'clients', COUNT(*) FROM clients UNION ALL
-SELECT 'games', COUNT(*) FROM games UNION ALL
-SELECT 'suppliers', COUNT(*) FROM suppliers UNION ALL
-SELECT 'orders', COUNT(*) FROM orders UNION ALL
-SELECT 'order_items', COUNT(*) FROM order_items UNION ALL
-SELECT 'supplies', COUNT(*) FROM supplies;
