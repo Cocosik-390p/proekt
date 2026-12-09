@@ -146,7 +146,7 @@
 
 ```mermaid
 erDiagram
-    CLIENTS ||--o{ ORDERS : "оформляет"
+    CLIENTS |o--o{ ORDERS : "оформляет"
     EMPLOYEES ||--o{ ORDERS : "обслуживает"
     ORDERS ||--|{ ORDER_ITEMS : "содержит"
     GAMES ||--o{ ORDER_ITEMS : "входит в"
