@@ -173,53 +173,70 @@ UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
 
 --Дз 3
 
--- 1. ПОИСК (покупателя по карте и игры  по названию)
--- Что показывает сотруднику: сначала находит карточку покупателя (ID, ФИО и номер карты) для привязки заказа, затем находит нужную настольную игру (ID, название, цену и остаток) для проверки её наличия на складе.
--- Входные значения: номер карты посетителя 'CARD-0001' и название игры '%Каркассон%'.
--- Ожидаемый результат: 1 строка с данными клиента и 1 строка с игрой «Каркассон» (id = 1, цена 2490.00, остаток 15 шт.).
-ROLLBACK;
-	SELECT id, full_name, card_number
-	FROM clients
-	WHERE card_number = 'CARD-0001';
-	
-	SELECT id, title, price, stock_qty
-	FROM games
-	WHERE title ILIKE '%Каркассон%';
+
+-- 01. СПИСОК ИЗ СВЯЗАННЫХ ТАБЛИЦ (Последние заказы клиентов)
+-- Что показывает сотруднику: список заказов с ФИО покупателя, номером карты, ФИО продавца и статусом.
+-- Входные значения: ограничение вывода LIMIT 10.
+-- Ожидаемый результат: до 10 строк, отсортированных от самых свежих заказов к старым, а при совпадении даты — по убыванию id заказа.
+SELECT
+    o.id AS order_id,
+    o.created_at,
+    o.status,
+    c.full_name AS client_name,
+    c.card_number,
+    e.full_name AS seller_name
+FROM orders o
+JOIN clients c ON o.client_id = c.id
+JOIN employees e ON o.employee_id = e.id
+ORDER BY o.created_at DESC, o.id DESC
+LIMIT 10;
 
 
--- 2. ОПЕРАЦИЯ В ТРАНЗАКЦИИ (создание заказа, добавление игры, уменьшение остатка)
--- Что показывает сотруднику: фиксирует оформление нового заказа (создаёт запись в orders, добавляет выбранную игру в order_items и уменьшает остаток коробок на складе в таблице games).
--- Входные значения: client_id = 1 (Абрамов Сергей), employee_id = 2 (Смирнова Елена Сергеевна), status = 'Оформлен', order_id = 21, game_id = 1 («Каркассон»), quantity = 2 шт., unit_price = 2490.00.
--- Ожидаемый результат: добавляется заказ № 21, 1 позиция в order_items, а остаток игры «Каркассон» на складе уменьшается с 15 до 13 шт.
+-- 02. ПОИСК ПО ТЕКСТУ С ФИЛЬТРОМ (Два набора входных значений)
+-- Набор 1: Ищем игры со словом «Каркассон», которые есть в наличии на складе.
+-- Входные значения: title ILIKE '%Каркассон%' и stock_qty > 0.
+-- Ожидаемый результат: 1 строка — игра «Каркассон» (остаток 15 шт.).
+SELECT id, title, price, stock_qty
+FROM games
+WHERE title ILIKE '%Каркассон%'
+  AND stock_qty > 0;
 
-BEGIN;
-	INSERT INTO orders (client_id, employee_id, created_at, status)
-	VALUES (1, 2, NOW(), 'Оформлен');
-	
-	INSERT INTO order_items (order_id, game_id, quantity, unit_price)
-	VALUES (21, 1, 2, 2490.00);
-	
-	UPDATE games
-	SET stock_qty = stock_qty - 2
-	WHERE id = 1;
+-- Набор 2: Ищем игры со словом «Дюна», которые есть в наличии на складе.
+-- Входные значения: title ILIKE '%Дюна%' и stock_qty > 0.
+-- Ожидаемый результат: 0 строк (пустой результат), так как «Дюна: Империя» есть в каталоге, но её остаток равен 0 (закончилась).
+SELECT id, title, price, stock_qty
+FROM games
+WHERE title ILIKE '%Дюна%'
+  AND stock_qty > 0;
 
 
--- 3. СПИСОК ИЗ СВЯЗАННЫХ ТАБЛИЦ (показываем заказ, клиента, продавца и игры)
--- Что показывает сотруднику: сводную информацию по заказу из 5 связанных таблиц — номер заказа, статус, ФИО покупателя, ФИО продавца, название купленной игры и количество коробок.
--- Входные значения: номер заказа o.id = 21.
--- Ожидаемый результат: 1 строка с полными данными по заказу № 21 (клиент «Абрамов Сергей», продавец «Смирнова Елена Сергеевна», игра «Каркассон», количество 2).
-ROLLBACK;	
-	SELECT
-	    o.id AS order_id,
-	    o.status,
-	    c.full_name AS client,
-	    e.full_name AS seller,
-	    g.title AS game,
-	    oi.quantity
-	FROM orders o
-	JOIN clients c ON o.client_id = c.id
-	JOIN employees e ON o.employee_id = e.id
-	JOIN order_items oi ON o.id = oi.order_id
-	JOIN games g ON oi.game_id = g.id
-	WHERE o.id = 21;
+-- 03. КАРТОЧКА ЗАПИСИ ИЛИ СПИСОК ОПЕРАЦИЙ (Вычисляемый столбец, CASE, IS NULL, COALESCE)
+-- Запрос 3.1: Список позиций в заказах с расчётом стоимости и понятным статусом заказа
+-- Что показывает сотруднику: состав заказов с вычисляемой суммой по каждой игре (quantity * unit_price) и понятным текстовым пояснением статуса заказа через CASE.
+-- Ожидаемый результат: список всех проданных позиций с итоговой суммой по каждой строке и расшифровкой статуса.
+SELECT
+    o.id AS order_id,
+    g.title AS game_title,
+    oi.quantity,
+    oi.unit_price,
+    (oi.quantity * oi.unit_price) AS total_price,
+    CASE o.status
+        WHEN 'Оформлен' THEN 'Ожидает выдачи покупателю'
+        WHEN 'Выдан' THEN 'Заказ закрыт и выдан'
+        ELSE 'Неизвестный статус'
+    END AS status_description
+FROM order_items oi
+JOIN orders o ON oi.order_id = o.id
+JOIN games g ON oi.game_id = g.id
+ORDER BY o.id ASC, oi.id ASC;
+
+-- Запрос 3.2: Список поставщиков без указанных контактов (IS NULL) и подстановка текста (COALESCE)
+-- Что показывает сотруднику: находит поставщиков с незаполненными контактами и заменяет NULL на понятную подсказку.
+-- Ожидаемый результат: 1 строка — «Локальный автор игр» с текстом «Контакты не указаны».
+SELECT
+    id,
+    company_name,
+    COALESCE(contact_info, 'Контакты не указаны') AS contact_display
+FROM suppliers
+WHERE contact_info IS NULL;
 
