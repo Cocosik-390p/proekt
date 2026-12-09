@@ -17,7 +17,8 @@
 6. Остаток на складе по каждой купленной игре уменьшается на количество проданных коробок.
 
 3. Правила данных
- Один заказ может включать сразу несколько разных настольных игр.
+ Покупка оформляется только при наличии карты посетителя: каждый заказ обязан быть привязан к одному покупателю и одному продавцу.
+ Один заказ может включать ноль или несколько разных настольных игр (только что созданный заказ со статусом «Оформлен» может пока не содержать позиций в order_items).
  Нельзя продать больше коробок игры, чем есть в наличии на складе.
  Поставки от поставщиков (supplies) пополняют остатки товаров на складе.
  У каждого зарегистрированного покупателя уникальный номер карты посетителя.
@@ -46,9 +47,7 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Уникальный номер клиента |
-
 | full_name | VARCHAR(100) | NOT NULL | Нет | Имя и фамилия клиента |
-
 | card_number | VARCHAR(20) | UNIQUE, NOT NULL | Нет | Номер карты посетителя для поиска клиента |
 
 
@@ -58,11 +57,8 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Уникальный номер игры |
-
 | title | VARCHAR(150) | NOT NULL | Нет | Название настольной игры |
-
 | price | NUMERIC(10, 2) | NOT NULL, CHECK (price > 0) | Нет | Цена продажи одной коробки |
-
 | stock_qty | INT | NOT NULL, CHECK (stock_qty >= 0) | Нет | Сколько коробок сейчас на складе |
 
 
@@ -72,13 +68,9 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Номер заказа |
-
 | client_id | INT | FOREIGN KEY -> clients(id) | Да | Покупатель (может быть NULL, если покупка без карты) |
-
 | employee_id | INT | FOREIGN KEY -> employees(id), NOT NULL | Нет | Продавец, оформивший заказ |
-
 | created_at | TIMESTAMP | NOT NULL, DEFAULT NOW() | Нет | Дата и время оформления заказа |
-
 | status | VARCHAR(30) | NOT NULL | Нет | Статус (например, «Оформлен», «Выдан») |
 
 
@@ -88,13 +80,9 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Уникальный номер записи |
-
-| order_id | INT | FOREIGN KEY -> orders(id), NOT NULL | Нет | Ссылка на заказ |
-
+| client_id | INT | FOREIGN KEY -> clients(id), NOT NULL | Нет | Покупатель (обязателен для каждого заказа) |
 | game_id | INT | FOREIGN KEY -> games(id), NOT NULL | Нет | Ссылка на игру |
-
 | quantity | INT | NOT NULL, CHECK (quantity > 0) | Нет | Сколько коробок этой игры купили |
-
 | unit_price | NUMERIC(10, 2) | NOT NULL | Нет | Цена игры на момент продажи |
 
 
@@ -104,9 +92,7 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Уникальный номер поставщика |
-
 | company_name | VARCHAR(100) | NOT NULL | Нет | Название компании-поставщика |
-
 | contact_info | VARCHAR(150) | — | Да | Телефон или почта менеджера |
 
 
@@ -116,13 +102,9 @@
 | Поле | Тип PostgreSQL | Ключи и ограничения | NULL | Описание |
 
 | id | SERIAL | PRIMARY KEY | Нет | Номер накладной поставки |
-
 | supplier_id | INT | FOREIGN KEY -> suppliers(id), NOT NULL | Нет | От кого приехал товар |
-
 | game_id | INT | FOREIGN KEY -> games(id), NOT NULL | Нет | Какая игра приехала |
-
 | quantity | INT | NOT NULL, CHECK (quantity > 0) | Нет | Сколько коробок привезли |
-
 | supply_date | DATE | NOT NULL | Нет | Дата поступления на склад |
 
 
@@ -146,7 +128,7 @@
 
 ```mermaid
 erDiagram
-    CLIENTS |o--o{ ORDERS : "оформляет"
+    CLIENTS ||--o{ ORDERS : "оформляет"
     EMPLOYEES ||--o{ ORDERS : "обслуживает"
     ORDERS ||--|{ ORDER_ITEMS : "содержит"
     GAMES ||--o{ ORDER_ITEMS : "входит в"
