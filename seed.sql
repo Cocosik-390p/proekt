@@ -169,3 +169,74 @@ UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
 UNION ALL SELECT 'orders', COUNT(*) FROM orders
 UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
 UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
+
+
+--Дз 3
+
+
+-- 01. СПИСОК ИЗ СВЯЗАННЫХ ТАБЛИЦ (Последние заказы клиентов)
+-- Что показывает сотруднику: список заказов с ФИО покупателя, номером карты, ФИО продавца и статусом.
+-- Входные значения: ограничение вывода LIMIT 10.
+-- Ожидаемый результат: до 10 строк, отсортированных от самых свежих заказов к старым, а при совпадении даты — по убыванию id заказа.
+SELECT
+    o.id AS order_id,
+    o.created_at,
+    o.status,
+    c.full_name AS client_name,
+    c.card_number,
+    e.full_name AS seller_name
+FROM orders o
+JOIN clients c ON o.client_id = c.id
+JOIN employees e ON o.employee_id = e.id
+ORDER BY o.created_at DESC, o.id DESC
+LIMIT 10;
+
+
+-- 02. ПОИСК ПО ТЕКСТУ С ФИЛЬТРОМ (Два набора входных значений)
+-- Набор 1: Ищем игры со словом «Каркассон», которые есть в наличии на складе.
+-- Входные значения: title ILIKE '%Каркассон%' и stock_qty > 0.
+-- Ожидаемый результат: 1 строка — игра «Каркассон» (остаток 15 шт.).
+SELECT id, title, price, stock_qty
+FROM games
+WHERE title ILIKE '%Каркассон%'
+  AND stock_qty > 0;
+
+-- Набор 2: Ищем игры со словом «Дюна», которые есть в наличии на складе.
+-- Входные значения: title ILIKE '%Дюна%' и stock_qty > 0.
+-- Ожидаемый результат: 0 строк (пустой результат), так как «Дюна: Империя» есть в каталоге, но её остаток равен 0 (закончилась).
+SELECT id, title, price, stock_qty
+FROM games
+WHERE title ILIKE '%Дюна%'
+  AND stock_qty > 0;
+
+
+-- 03. КАРТОЧКА ЗАПИСИ ИЛИ СПИСОК ОПЕРАЦИЙ (Вычисляемый столбец, CASE, IS NULL, COALESCE)
+-- Запрос 3.1: Список позиций в заказах с расчётом стоимости и понятным статусом заказа
+-- Что показывает сотруднику: состав заказов с вычисляемой суммой по каждой игре (quantity * unit_price) и понятным текстовым пояснением статуса заказа через CASE.
+-- Ожидаемый результат: список всех проданных позиций с итоговой суммой по каждой строке и расшифровкой статуса.
+SELECT
+    o.id AS order_id,
+    g.title AS game_title,
+    oi.quantity,
+    oi.unit_price,
+    (oi.quantity * oi.unit_price) AS total_price,
+    CASE o.status
+        WHEN 'Оформлен' THEN 'Ожидает выдачи покупателю'
+        WHEN 'Выдан' THEN 'Заказ закрыт и выдан'
+        ELSE 'Неизвестный статус'
+    END AS status_description
+FROM order_items oi
+JOIN orders o ON oi.order_id = o.id
+JOIN games g ON oi.game_id = g.id
+ORDER BY o.id ASC, oi.id ASC;
+
+-- Запрос 3.2: Список поставщиков без указанных контактов (IS NULL) и подстановка текста (COALESCE)
+-- Что показывает сотруднику: находит поставщиков с незаполненными контактами и заменяет NULL на понятную подсказку.
+-- Ожидаемый результат: 1 строка — «Локальный автор игр» с текстом «Контакты не указаны».
+SELECT
+    id,
+    company_name,
+    COALESCE(contact_info, 'Контакты не указаны') AS contact_display
+FROM suppliers
+WHERE contact_info IS NULL;
+
