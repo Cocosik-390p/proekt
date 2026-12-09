@@ -169,3 +169,57 @@ UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
 UNION ALL SELECT 'orders', COUNT(*) FROM orders
 UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
 UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
+
+
+--Дз 3
+
+-- 1. ПОИСК (покупателя по карте и игры  по названию)
+-- Что показывает сотруднику: сначала находит карточку покупателя (ID, ФИО и номер карты) для привязки заказа, затем находит нужную настольную игру (ID, название, цену и остаток) для проверки её наличия на складе.
+-- Входные значения: номер карты посетителя 'CARD-0001' и название игры '%Каркассон%'.
+-- Ожидаемый результат: 1 строка с данными клиента и 1 строка с игрой «Каркассон» (id = 1, цена 2490.00, остаток 15 шт.).
+ROLLBACK;
+	SELECT id, full_name, card_number
+	FROM clients
+	WHERE card_number = 'CARD-0001';
+	
+	SELECT id, title, price, stock_qty
+	FROM games
+	WHERE title ILIKE '%Каркассон%';
+
+
+-- 2. ОПЕРАЦИЯ В ТРАНЗАКЦИИ (создание заказа, добавление игры, уменьшение остатка)
+-- Что показывает сотруднику: фиксирует оформление нового заказа (создаёт запись в orders, добавляет выбранную игру в order_items и уменьшает остаток коробок на складе в таблице games).
+-- Входные значения: client_id = 1 (Абрамов Сергей), employee_id = 2 (Смирнова Елена Сергеевна), status = 'Оформлен', order_id = 21, game_id = 1 («Каркассон»), quantity = 2 шт., unit_price = 2490.00.
+-- Ожидаемый результат: добавляется заказ № 21, 1 позиция в order_items, а остаток игры «Каркассон» на складе уменьшается с 15 до 13 шт.
+
+BEGIN;
+	INSERT INTO orders (client_id, employee_id, created_at, status)
+	VALUES (1, 2, NOW(), 'Оформлен');
+	
+	INSERT INTO order_items (order_id, game_id, quantity, unit_price)
+	VALUES (21, 1, 2, 2490.00);
+	
+	UPDATE games
+	SET stock_qty = stock_qty - 2
+	WHERE id = 1;
+
+
+-- 3. СПИСОК ИЗ СВЯЗАННЫХ ТАБЛИЦ (показываем заказ, клиента, продавца и игры)
+-- Что показывает сотруднику: сводную информацию по заказу из 5 связанных таблиц — номер заказа, статус, ФИО покупателя, ФИО продавца, название купленной игры и количество коробок.
+-- Входные значения: номер заказа o.id = 21.
+-- Ожидаемый результат: 1 строка с полными данными по заказу № 21 (клиент «Абрамов Сергей», продавец «Смирнова Елена Сергеевна», игра «Каркассон», количество 2).
+ROLLBACK;	
+	SELECT
+	    o.id AS order_id,
+	    o.status,
+	    c.full_name AS client,
+	    e.full_name AS seller,
+	    g.title AS game,
+	    oi.quantity
+	FROM orders o
+	JOIN clients c ON o.client_id = c.id
+	JOIN employees e ON o.employee_id = e.id
+	JOIN order_items oi ON o.id = oi.order_id
+	JOIN games g ON oi.game_id = g.id
+	WHERE o.id = 21;
+
