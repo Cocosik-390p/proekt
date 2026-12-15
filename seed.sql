@@ -1,3 +1,4 @@
+
 TRUNCATE TABLE 
     order_items, 
     orders, 
@@ -162,81 +163,134 @@ INSERT INTO supplies (supplier_id, game_id, quantity, supply_date) VALUES
 (15, 19, 2, '2026-11-22'),
 (1, 1, 5, '2026-12-01');
 
-SELECT 'employees' AS table_name, COUNT(*) AS row_count FROM employees
-UNION ALL SELECT 'clients', COUNT(*) FROM clients
-UNION ALL SELECT 'games', COUNT(*) FROM games
-UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
-UNION ALL SELECT 'orders', COUNT(*) FROM orders
-UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
-UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
+-- SELECT 'employees' AS table_name, COUNT(*) AS row_count FROM employees
+-- UNION ALL SELECT 'clients', COUNT(*) FROM clients
+-- UNION ALL SELECT 'games', COUNT(*) FROM games
+-- UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
+-- UNION ALL SELECT 'orders', COUNT(*) FROM orders
+-- UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
+-- UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
 
 
 --Дз 3
 
+-- -- 01. СПИСОК ИЗ СВЯЗАННЫХ ТАБЛИЦ (Последние заказы клиентов)
+-- -- Что показывает сотруднику: список заказов с ФИО покупателя, номером карты, ФИО продавца и статусом.
+-- -- Входные значения: ограничение вывода LIMIT 10.
+-- -- Ожидаемый результат: до 10 строк, отсортированных от самых свежих заказов к старым, а при совпадении даты — по убыванию id заказа.
+-- SELECT
+--     o.id AS order_id,
+--     o.created_at,
+--     o.status,
+--     c.full_name AS client_name,
+--     c.card_number,
+--     e.full_name AS seller_name
+-- FROM orders o
+-- JOIN clients c ON o.client_id = c.id
+-- JOIN employees e ON o.employee_id = e.id
+-- ORDER BY o.created_at DESC, o.id DESC
+-- LIMIT 10;
 
--- 01. СПИСОК ИЗ СВЯЗАННЫХ ТАБЛИЦ (Последние заказы клиентов)
--- Что показывает сотруднику: список заказов с ФИО покупателя, номером карты, ФИО продавца и статусом.
--- Входные значения: ограничение вывода LIMIT 10.
--- Ожидаемый результат: до 10 строк, отсортированных от самых свежих заказов к старым, а при совпадении даты — по убыванию id заказа.
+
+-- -- 02. ПОИСК ПО ТЕКСТУ С ФИЛЬТРОМ (Два набора входных значений)
+-- -- Набор 1: Ищем игры со словом «Каркассон», которые есть в наличии на складе.
+-- -- Входные значения: title ILIKE '%Каркассон%' и stock_qty > 0.
+-- -- Ожидаемый результат: 1 строка — игра «Каркассон» (остаток 15 шт.).
+-- SELECT id, title, price, stock_qty
+-- FROM games
+-- WHERE title ILIKE '%Каркассон%'
+--   AND stock_qty > 0;
+
+-- -- Набор 2: Ищем игры со словом «Дюна», которые есть в наличии на складе.
+-- -- Входные значения: title ILIKE '%Дюна%' и stock_qty > 0.
+-- -- Ожидаемый результат: 0 строк (пустой результат), так как «Дюна: Империя» есть в каталоге, но её остаток равен 0 (закончилась).
+-- SELECT id, title, price, stock_qty
+-- FROM games
+-- WHERE title ILIKE '%Дюна%'
+--   AND stock_qty > 0;
+
+
+-- -- 03. КАРТОЧКА ЗАПИСИ ИЛИ СПИСОК ОПЕРАЦИЙ (Вычисляемый столбец, CASE, IS NULL, COALESCE)
+-- -- Запрос 3.1: Список позиций в заказах с расчётом стоимости и понятным статусом заказа
+-- -- Что показывает сотруднику: состав заказов с вычисляемой суммой по каждой игре (quantity * unit_price) и понятным текстовым пояснением статуса заказа через CASE.
+-- -- Ожидаемый результат: список всех проданных позиций с итоговой суммой по каждой строке и расшифровкой статуса.
+-- SELECT
+--     o.id AS order_id,
+--     g.title AS game_title,
+--     oi.quantity,
+--     oi.unit_price,
+--     (oi.quantity * oi.unit_price) AS total_price,
+--     CASE o.status
+--         WHEN 'Оформлен' THEN 'Ожидает выдачи покупателю'
+--         WHEN 'Выдан' THEN 'Заказ закрыт и выдан'
+--         ELSE 'Неизвестный статус'
+--     END AS status_description
+-- FROM order_items oi
+-- JOIN orders o ON oi.order_id = o.id
+-- JOIN games g ON oi.game_id = g.id
+-- ORDER BY o.id ASC, oi.id ASC;
+
+-- -- Запрос 3.2: Список поставщиков без указанных контактов (IS NULL) и подстановка текста (COALESCE)
+-- -- Что показывает сотруднику: находит поставщиков с незаполненными контактами и заменяет NULL на понятную подсказку.
+-- -- Ожидаемый результат: 1 строка — «Локальный автор игр» с текстом «Контакты не указаны».
+-- SELECT
+--     id,
+--     company_name,
+--     COALESCE(contact_info, 'Контакты не указаны') AS contact_display
+-- FROM suppliers
+-- WHERE contact_info IS NULL;
+
+--Дз 4
+
+-- 01. ИТОГИ ЗА ПЕРИОД (DATE_TRUNC, GROUP BY, HAVING)
+-- Вопрос: Какие продавцы оформили не менее 3 заказов за ноябрь 2026 года?
+-- Результат: 2 строки — Иванов (8 заказов) и Смирнова (3 заказа).
+
 SELECT
-    o.id AS order_id,
-    o.created_at,
-    o.status,
-    c.full_name AS client_name,
-    c.card_number,
-    e.full_name AS seller_name
+    e.full_name AS seller,
+    DATE_TRUNC('month', o.created_at) AS sales_month,
+    COUNT(*) AS orders_count
 FROM orders o
-JOIN clients c ON o.client_id = c.id
 JOIN employees e ON o.employee_id = e.id
-ORDER BY o.created_at DESC, o.id DESC
-LIMIT 10;
+WHERE o.created_at >= '2026-11-01 00:00:00'
+  AND o.created_at < '2026-12-01 00:00:00'
+GROUP BY e.full_name, sales_month
+HAVING COUNT(*) >= 3
+ORDER BY orders_count DESC;
 
-
--- 02. ПОИСК ПО ТЕКСТУ С ФИЛЬТРОМ (Два набора входных значений)
--- Набор 1: Ищем игры со словом «Каркассон», которые есть в наличии на складе.
--- Входные значения: title ILIKE '%Каркассон%' и stock_qty > 0.
--- Ожидаемый результат: 1 строка — игра «Каркассон» (остаток 15 шт.).
-SELECT id, title, price, stock_qty
-FROM games
-WHERE title ILIKE '%Каркассон%'
-  AND stock_qty > 0;
-
--- Набор 2: Ищем игры со словом «Дюна», которые есть в наличии на складе.
--- Входные значения: title ILIKE '%Дюна%' и stock_qty > 0.
--- Ожидаемый результат: 0 строк (пустой результат), так как «Дюна: Империя» есть в каталоге, но её остаток равен 0 (закончилась).
-SELECT id, title, price, stock_qty
-FROM games
-WHERE title ILIKE '%Дюна%'
-  AND stock_qty > 0;
-
-
--- 03. КАРТОЧКА ЗАПИСИ ИЛИ СПИСОК ОПЕРАЦИЙ (Вычисляемый столбец, CASE, IS NULL, COALESCE)
--- Запрос 3.1: Список позиций в заказах с расчётом стоимости и понятным статусом заказа
--- Что показывает сотруднику: состав заказов с вычисляемой суммой по каждой игре (quantity * unit_price) и понятным текстовым пояснением статуса заказа через CASE.
--- Ожидаемый результат: список всех проданных позиций с итоговой суммой по каждой строке и расшифровкой статуса.
+-- 02. СРОКИ И ДАВНОСТЬ ПОСТАВОК
+-- Вопрос: Какие поставки до контрольной даты '2026-12-01' лежат на складе дольше среднего срока?
+-- Результат: 12 поставок.
+-- ВЫБОР ДЛЯ ДЗ 7: Этот список будет на странице в ДЗ 7.
 SELECT
-    o.id AS order_id,
-    g.title AS game_title,
-    oi.quantity,
-    oi.unit_price,
-    (oi.quantity * oi.unit_price) AS total_price,
-    CASE o.status
-        WHEN 'Оформлен' THEN 'Ожидает выдачи покупателю'
-        WHEN 'Выдан' THEN 'Заказ закрыт и выдан'
-        ELSE 'Неизвестный статус'
-    END AS status_description
-FROM order_items oi
-JOIN orders o ON oi.order_id = o.id
-JOIN games g ON oi.game_id = g.id
-ORDER BY o.id ASC, oi.id ASC;
+    s.id AS supply_id,
+    g.title AS game,
+    s.supply_date,
+    (DATE '2026-12-01' - s.supply_date) AS days_passed
+FROM supplies s
+JOIN games g ON s.game_id = g.id
+WHERE s.supply_date <= DATE '2026-12-01'
+  AND (DATE '2026-12-01' - s.supply_date) > (
+      SELECT AVG(DATE '2026-12-01' - supply_date)
+      FROM supplies
+      WHERE supply_date <= DATE '2026-12-01')
+ORDER BY days_passed DESC;
 
--- Запрос 3.2: Список поставщиков без указанных контактов (IS NULL) и подстановка текста (COALESCE)
--- Что показывает сотруднику: находит поставщиков с незаполненными контактами и заменяет NULL на понятную подсказку.
--- Ожидаемый результат: 1 строка — «Локальный автор игр» с текстом «Контакты не указаны».
+-- 03. ОБЩАЯ ЛЕНТА СОБЫТИЙ СКЛАДА
+-- Вопрос: Как посмотреть общую хронологическую ленту поставок и заказов?
+-- Результат: 40 строк (20 поставок + 20 заказов), видны события обоих типов.
 SELECT
-    id,
-    company_name,
-    COALESCE(contact_info, 'Контакты не указаны') AS contact_display
-FROM suppliers
-WHERE contact_info IS NULL;
+    supply_date::timestamp AS event_time,
+    'Поставка' AS event_type,
+    game_id AS item_id
+FROM supplies
 
+UNION ALL
+
+SELECT
+    created_at AS event_time,
+    'Заказ' AS event_type,
+    id AS item_id
+FROM orders
+
+ORDER BY event_time DESC;
