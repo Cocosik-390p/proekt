@@ -165,13 +165,13 @@ INSERT INTO supplies (supplier_id, game_id, quantity, supply_date) VALUES
 (15, 19, 2, '2026-11-22'),
 (1, 1, 5, '2026-12-01');
 
-SELECT 'employees' AS table_name, COUNT(*) AS row_count FROM employees
-UNION ALL SELECT 'clients', COUNT(*) FROM clients
-UNION ALL SELECT 'games', COUNT(*) FROM games
-UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
-UNION ALL SELECT 'orders', COUNT(*) FROM orders
-UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
-UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
+-- SELECT 'employees' AS table_name, COUNT(*) AS row_count FROM employees
+-- UNION ALL SELECT 'clients', COUNT(*) FROM clients
+-- UNION ALL SELECT 'games', COUNT(*) FROM games
+-- UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
+-- UNION ALL SELECT 'orders', COUNT(*) FROM orders
+-- UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
+-- UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
 
 
 --Дз 3
