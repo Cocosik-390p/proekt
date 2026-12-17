@@ -1,6 +1,3 @@
-
-
-
 TRUNCATE TABLE 
     order_items, 
     orders, 
@@ -165,13 +162,13 @@ INSERT INTO supplies (supplier_id, game_id, quantity, supply_date) VALUES
 (15, 19, 2, '2026-11-22'),
 (1, 1, 5, '2026-12-01');
 
--- SELECT 'employees' AS table_name, COUNT(*) AS row_count FROM employees
--- UNION ALL SELECT 'clients', COUNT(*) FROM clients
--- UNION ALL SELECT 'games', COUNT(*) FROM games
--- UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
--- UNION ALL SELECT 'orders', COUNT(*) FROM orders
--- UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
--- UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
+SELECT 'employees' AS table_name, COUNT(*) AS row_count FROM employees
+UNION ALL SELECT 'clients', COUNT(*) FROM clients
+UNION ALL SELECT 'games', COUNT(*) FROM games
+UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
+UNION ALL SELECT 'orders', COUNT(*) FROM orders
+UNION ALL SELECT 'order_items', COUNT(*) FROM order_items
+UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
 
 
 --Дз 3
@@ -244,55 +241,114 @@ INSERT INTO supplies (supplier_id, game_id, quantity, supply_date) VALUES
 
 --Дз 4
 
--- 01. ИТОГИ ЗА ПЕРИОД (DATE_TRUNC, GROUP BY, HAVING)
--- Вопрос: Какие продавцы оформили не менее 3 заказов за ноябрь 2026 года?
--- Результат: 2 строки — Иванов (8 заказов) и Смирнова (3 заказа).
+-- -- 01. ИТОГИ ЗА ПЕРИОД (DATE_TRUNC, GROUP BY, HAVING)
+-- -- Вопрос: Какие продавцы оформили не менее 3 заказов за ноябрь 2026 года?
+-- -- Результат: 2 строки — Иванов (8 заказов) и Смирнова (3 заказа).
 
-SELECT
-    e.full_name AS seller,
-    DATE_TRUNC('month', o.created_at) AS sales_month,
-    COUNT(*) AS orders_count
-FROM orders o
-JOIN employees e ON o.employee_id = e.id
-WHERE o.created_at >= '2026-11-01 00:00:00'
-  AND o.created_at < '2026-12-01 00:00:00'
-GROUP BY e.full_name, sales_month
-HAVING COUNT(*) >= 3
-ORDER BY orders_count DESC;
+-- SELECT
+--     e.full_name AS seller,
+--     DATE_TRUNC('month', o.created_at) AS sales_month,
+--     COUNT(*) AS orders_count
+-- FROM orders o
+-- JOIN employees e ON o.employee_id = e.id
+-- WHERE o.created_at >= '2026-11-01 00:00:00'
+--   AND o.created_at < '2026-12-01 00:00:00'
+-- GROUP BY e.full_name, sales_month
+-- HAVING COUNT(*) >= 3
+-- ORDER BY orders_count DESC;
 
--- 02. СРОКИ И ДАВНОСТЬ ПОСТАВОК
--- Вопрос: Какие поставки до контрольной даты '2026-12-01' лежат на складе дольше среднего срока?
--- Результат: 12 поставок.
--- ВЫБОР ДЛЯ ДЗ 7: Этот список будет на странице в ДЗ 7.
-SELECT
-    s.id AS supply_id,
-    g.title AS game,
-    s.supply_date,
-    (DATE '2026-12-01' - s.supply_date) AS days_passed
-FROM supplies s
-JOIN games g ON s.game_id = g.id
-WHERE s.supply_date <= DATE '2026-12-01'
-  AND (DATE '2026-12-01' - s.supply_date) > (
-      SELECT AVG(DATE '2026-12-01' - supply_date)
-      FROM supplies
-      WHERE supply_date <= DATE '2026-12-01')
-ORDER BY days_passed DESC;
+-- -- 02. СРОКИ И ДАВНОСТЬ ПОСТАВОК
+-- -- Вопрос: Какие поставки до контрольной даты '2026-12-01' лежат на складе дольше среднего срока?
+-- -- Результат: 12 поставок.
+-- -- ВЫБОР ДЛЯ ДЗ 7: Этот список будет на странице в ДЗ 7.
+-- SELECT
+--     s.id AS supply_id,
+--     g.title AS game,
+--     s.supply_date,
+--     (DATE '2026-12-01' - s.supply_date) AS days_passed
+-- FROM supplies s
+-- JOIN games g ON s.game_id = g.id
+-- WHERE s.supply_date <= DATE '2026-12-01'
+--   AND (DATE '2026-12-01' - s.supply_date) > (
+--       SELECT AVG(DATE '2026-12-01' - supply_date)
+--       FROM supplies
+--       WHERE supply_date <= DATE '2026-12-01')
+-- ORDER BY days_passed DESC;
 
--- 03. ОБЩАЯ ЛЕНТА СОБЫТИЙ СКЛАДА
--- Вопрос: Как посмотреть общую хронологическую ленту поставок и заказов?
--- Результат: 40 строк (20 поставок + 20 заказов), видны события обоих типов.
-SELECT
-    supply_date::timestamp AS event_time,
-    'Поставка' AS event_type,
-    game_id AS item_id
-FROM supplies
+-- -- 03. ОБЩАЯ ЛЕНТА СОБЫТИЙ СКЛАДА
+-- -- Вопрос: Как посмотреть общую хронологическую ленту поставок и заказов?
+-- -- Результат: 40 строк (20 поставок + 20 заказов), видны события обоих типов.
+-- SELECT
+--     supply_date::timestamp AS event_time,
+--     'Поставка' AS event_type,
+--     game_id AS item_id
+-- FROM supplies
 
-UNION ALL
+-- UNION ALL
 
-SELECT
-    created_at AS event_time,
-    'Заказ' AS event_type,
-    id AS item_id
-FROM orders
+-- SELECT
+--     created_at AS event_time,
+--     'Заказ' AS event_type,
+--     id AS item_id
+-- FROM orders
 
-ORDER BY event_time DESC;
+-- ORDER BY event_time DESC;
+
+--Дз 5
+
+
+-- СЦЕНАРИЙ А. УСПЕШНАЯ ТРАНЗАКЦИЯ COMMIT — Заказ № 21
+
+-- 1. Проверка ДО начала 
+SELECT * FROM orders WHERE id = 21;
+SELECT * FROM order_items WHERE order_id = 21;
+SELECT id, title, stock_qty FROM games WHERE id = 1;
+
+-- 2. Выполнение транзакции
+BEGIN;
+
+INSERT INTO orders (id, client_id, employee_id, created_at, status)
+VALUES (21, 1, 2, NOW(), 'Оформлен');
+
+INSERT INTO order_items (order_id, game_id, quantity, unit_price)
+VALUES (21, 1, 2, 2490.00);
+
+UPDATE games
+SET stock_qty = stock_qty - 2
+WHERE id = 1;
+
+COMMIT;
+
+-- 3. Проверка ПОСЛЕ COMMIT появился заказ 21, позиция в нём, остаток игры id=1 стал 13
+SELECT * FROM orders WHERE id = 21;
+SELECT * FROM order_items WHERE order_id = 21;
+SELECT id, title, stock_qty FROM games WHERE id = 1;
+
+
+
+-- СЦЕНАРИЙ Б. ОШИБКА И ОТКАТ  — Заказ № 22
+
+-- 01. Проверка ДО начала 
+SELECT * FROM orders WHERE id = 22;
+SELECT * FROM order_items WHERE order_id = 22;
+SELECT id, title, stock_qty FROM games WHERE id = 2;
+
+-- 02. Старт транзакции и первый успешный шаг создание 22 закоза
+BEGIN;
+
+INSERT INTO orders (id, client_id, employee_id, created_at, status)
+VALUES (22, 2, 2, NOW(), 'Оформлен');
+
+-- 03. Проверка ВНУТРИ транзакции
+SELECT * FROM orders WHERE id = 22;
+
+-- 04. Второй шаг с ОШИБКОЙ добавляем несуществующую игру game_id = 999
+INSERT INTO order_items (order_id, game_id, quantity, unit_price)
+VALUES (22, 999, 1, 3990.00);
+
+ROLLBACK;
+
+-- 05. Проверка ПОСЛЕ ROLLBACK 
+SELECT * FROM orders WHERE id = 22;
+SELECT * FROM order_items WHERE order_id = 22;
+SELECT id, title, stock_qty FROM games WHERE id = 2;
