@@ -261,19 +261,19 @@ UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
 -- -- Вопрос: Какие поставки до контрольной даты '2026-12-01' лежат на складе дольше среднего срока?
 -- -- Результат: 12 поставок.
 -- -- ВЫБОР ДЛЯ ДЗ 7: Этот список будет на странице в ДЗ 7.
--- SELECT
---     s.id AS supply_id,
---     g.title AS game,
---     s.supply_date,
---     (DATE '2026-12-01' - s.supply_date) AS days_passed
--- FROM supplies s
--- JOIN games g ON s.game_id = g.id
--- WHERE s.supply_date <= DATE '2026-12-01'
---   AND (DATE '2026-12-01' - s.supply_date) > (
---       SELECT AVG(DATE '2026-12-01' - supply_date)
---       FROM supplies
---       WHERE supply_date <= DATE '2026-12-01')
--- ORDER BY days_passed DESC;
+SELECT
+    s.id AS supply_id,
+    g.title AS game,
+    s.supply_date,
+    (DATE '2026-12-01' - s.supply_date) AS days_passed
+FROM supplies s
+JOIN games g ON s.game_id = g.id
+WHERE s.supply_date <= DATE '2026-12-01'
+  AND (DATE '2026-12-01' - s.supply_date) > (
+      SELECT AVG(DATE '2026-12-01' - supply_date)
+      FROM supplies
+      WHERE supply_date <= DATE '2026-12-01')
+ORDER BY days_passed DESC;
 
 -- -- 03. ОБЩАЯ ЛЕНТА СОБЫТИЙ СКЛАДА
 -- -- Вопрос: Как посмотреть общую хронологическую ленту поставок и заказов?
@@ -352,3 +352,43 @@ ROLLBACK;
 SELECT * FROM orders WHERE id = 22;
 SELECT * FROM order_items WHERE order_id = 22;
 SELECT id, title, stock_qty FROM games WHERE id = 2;
+
+
+--Дз 6
+
+-- 01. Увеличиение набора данных в таблице orders
+INSERT INTO orders (client_id, employee_id, created_at, status)
+SELECT
+    (i % 20) + 1,
+    (i % 20) + 1,
+    TIMESTAMP '2026-01-01 00:00:00' + (i || ' minutes')::interval,
+    'Выдан'
+FROM generate_series(1, 50000) AS i;
+ANALYZE orders;
+-- 02. Замер ДО добавления индекса
+EXPLAIN ANALYZE
+SELECT
+    e.full_name AS seller,
+    DATE_TRUNC('month', o.created_at) AS sales_month,
+    COUNT(*) AS orders_count
+FROM orders o
+JOIN employees e ON o.employee_id = e.id
+WHERE o.created_at >= '2026-11-01 00:00:00'
+  AND o.created_at < '2026-12-01 00:00:00'
+GROUP BY e.full_name, sales_month
+HAVING COUNT(*) >= 3;
+-- 03. Создание индекса по дате заказа
+CREATE INDEX idx_orders_created_at ON orders(created_at);
+ANALYZE orders;
+-- 04. Замер ПОСЛЕ добавления индекса
+EXPLAIN ANALYZE
+SELECT
+    e.full_name AS seller,
+    DATE_TRUNC('month', o.created_at) AS sales_month,
+    COUNT(*) AS orders_count
+FROM orders o
+JOIN employees e ON o.employee_id = e.id
+WHERE o.created_at >= '2026-11-01 00:00:00'
+  AND o.created_at < '2026-12-01 00:00:00'
+GROUP BY e.full_name, sales_month
+HAVING COUNT(*) >= 3;

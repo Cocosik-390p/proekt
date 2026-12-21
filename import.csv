@@ -1,0 +1,4 @@
+supplier_id,game_id,quantity,supply_date
+1,1,10,2026-12-05
+2,2,12,2026-12-06
+3,3,8,2026-12-07
