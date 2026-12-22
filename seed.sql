@@ -1,3 +1,4 @@
+
 TRUNCATE TABLE 
     order_items, 
     orders, 
@@ -97,7 +98,7 @@ INSERT INTO suppliers (company_name, contact_info) VALUES
 ('Локальный автор игр', NULL);
 
 INSERT INTO orders (client_id, employee_id, created_at, status) VALUES
-(1, 1, '2026-11-01 10:15:00', 'Выдан'),
+(1, 1, '2026-11-01 00:00:00', 'Выдан'),
 (2, 1, '2026-11-01 14:30:00', 'Выдан'),
 (3, 1, '2026-11-03 16:00:00', 'Выдан'),
 (4, 1, '2026-11-05 12:20:00', 'Выдан'),
@@ -115,7 +116,7 @@ INSERT INTO orders (client_id, employee_id, created_at, status) VALUES
 (16, 7, '2026-11-27 11:45:00', 'Выдан'),
 (17, 8, '2026-11-28 19:30:00', 'Выдан'),
 (18, 9, '2026-11-30 15:20:00', 'Выдан'),
-(19, 10, '2026-12-01 10:00:00', 'Оформлен'),
+(19, 10, '2026-12-01 00:00:00', 'Оформлен'),
 (20, 11, '2026-12-01 12:30:00', 'Оформлен');
 
 INSERT INTO order_items (order_id, game_id, quantity, unit_price) VALUES
@@ -241,26 +242,32 @@ UNION ALL SELECT 'supplies', COUNT(*) FROM supplies;
 
 --Дз 4
 
--- -- 01. ИТОГИ ЗА ПЕРИОД (DATE_TRUNC, GROUP BY, HAVING)
--- -- Вопрос: Какие продавцы оформили не менее 3 заказов за ноябрь 2026 года?
--- -- Результат: 2 строки — Иванов (8 заказов) и Смирнова (3 заказа).
+-- ОТЧЁТ 1. ИТОГИ ЗА ПЕРИОД (DATE_TRUNC, GROUP BY, HAVING)
+-- Вопрос: Какие продавцы оформили не менее 3 заказов за ноябрь 2026 года?
+-- Проверка границ периода:
+--   Условие: o.created_at >= '2026-11-01 00:00:00' AND o.created_at < '2026-12-01 00:00:00'.
+--   Заказ № 1 от '2026-11-01 00:00:00' (Иванов А.П.) включён в расчёт (итого 8 заказов).
+--   Заказ № 19 от '2026-12-01 00:00:00' (Фёдорова Т.А.) исключён из выборки.
+-- Контрольный результат: 2 строки — Иванов Алексей Петрович (8) и Смирнова Елена Сергеевна (3).
+SELECT
+    e.full_name AS seller,
+    DATE_TRUNC('month', o.created_at) AS sales_month,
+    COUNT(*) AS orders_count
+FROM orders o
+JOIN employees e ON o.employee_id = e.id
+WHERE o.created_at >= '2026-11-01 00:00:00'
+  AND o.created_at < '2026-12-01 00:00:00'
+GROUP BY e.full_name, sales_month
+HAVING COUNT(*) >= 3
+ORDER BY orders_count DESC;
 
--- SELECT
---     e.full_name AS seller,
---     DATE_TRUNC('month', o.created_at) AS sales_month,
---     COUNT(*) AS orders_count
--- FROM orders o
--- JOIN employees e ON o.employee_id = e.id
--- WHERE o.created_at >= '2026-11-01 00:00:00'
---   AND o.created_at < '2026-12-01 00:00:00'
--- GROUP BY e.full_name, sales_month
--- HAVING COUNT(*) >= 3
--- ORDER BY orders_count DESC;
-
--- -- 02. СРОКИ И ДАВНОСТЬ ПОСТАВОК
--- -- Вопрос: Какие поставки до контрольной даты '2026-12-01' лежат на складе дольше среднего срока?
--- -- Результат: 12 поставок.
--- -- ВЫБОР ДЛЯ ДЗ 7: Этот список будет на странице в ДЗ 7.
+-- ОТЧЁТ 2. СРОКИ И ДАВНОСТЬ ПОСТАВОК (Арифметика дат и простой подзапрос)
+-- Вопрос: Какие поставки к контрольной дате '2026-12-01' были сделаны раньше среднего срока по всем поставкам (то есть имеют давность выше средней)?
+-- Проверка расчёта (контрольная дата '2026-12-01'):
+-- Средний срок по всем 20 поставкам до '2026-12-01' составляет ~24.8 дня.
+-- Для поставки № 1 (Каркассон, '2026-10-25'): 2026-12-01 - 2026-10-25 = 37 дней (> 24.8).
+-- Контрольный результат: 9 поставок с давностью от 27 до 37 дней.
+-- ВЫБОР ДЛЯ ДЗ 7: Эта таблица будет показана на странице закупок в ДЗ 7.
 SELECT
     s.id AS supply_id,
     g.title AS game,
@@ -272,43 +279,44 @@ WHERE s.supply_date <= DATE '2026-12-01'
   AND (DATE '2026-12-01' - s.supply_date) > (
       SELECT AVG(DATE '2026-12-01' - supply_date)
       FROM supplies
-      WHERE supply_date <= DATE '2026-12-01')
+      WHERE supply_date <= DATE '2026-12-01'
+  )
 ORDER BY days_passed DESC;
 
--- -- 03. ОБЩАЯ ЛЕНТА СОБЫТИЙ СКЛАДА
--- -- Вопрос: Как посмотреть общую хронологическую ленту поставок и заказов?
--- -- Результат: 40 строк (20 поставок + 20 заказов), видны события обоих типов.
--- SELECT
---     supply_date::timestamp AS event_time,
---     'Поставка' AS event_type,
---     game_id AS item_id
--- FROM supplies
+-- ОТЧЁТ 3. ОБЩАЯ ЛЕНТА СОБЫТИЙ СКЛАДА (UNION ALL)
+-- Вопрос: Как посмотреть общую хронологическую ленту поставок и заказов?
+-- Контрольный результат: 40 строк (20 поставок + 20 заказов), видны события обоих типов.
+SELECT
+    supply_date::timestamp AS event_time,
+    'Поставка' AS event_type,
+    game_id AS item_id
+FROM supplies
 
--- UNION ALL
+UNION ALL
 
--- SELECT
---     created_at AS event_time,
---     'Заказ' AS event_type,
---     id AS item_id
--- FROM orders
+SELECT
+    created_at AS event_time,
+    'Заказ' AS event_type,
+    id AS item_id
+FROM orders
 
--- ORDER BY event_time DESC;
+ORDER BY event_time DESC;
 
 --Дз 5
 
 
--- СЦЕНАРИЙ А. УСПЕШНАЯ ТРАНЗАКЦИЯ COMMIT — Заказ № 21
+-- СЦЕНАРИЙ А. УСПЕШНАЯ ТРАНЗАКЦИЯ (COMMIT)
 
--- 1. Проверка ДО начала 
-SELECT * FROM orders WHERE id = 21;
-SELECT * FROM order_items WHERE order_id = 21;
+-- 01. Проверка ДО начала (смотрим последние заказы и остаток игры id=1)
+SELECT * FROM orders ORDER BY id DESC LIMIT 2;
 SELECT id, title, stock_qty FROM games WHERE id = 1;
 
--- 2. Выполнение транзакции
+-- 02. Выполнение транзакции (id заказа присваивается автоматически через SERIAL)
 BEGIN;
 
-INSERT INTO orders (id, client_id, employee_id, created_at, status)
-VALUES (21, 1, 2, NOW(), 'Оформлен');
+INSERT INTO orders (client_id, employee_id, created_at, status)
+VALUES (1, 2, NOW(), 'Оформлен')
+RETURNING id;
 
 INSERT INTO order_items (order_id, game_id, quantity, unit_price)
 VALUES (21, 1, 2, 2490.00);
@@ -319,36 +327,35 @@ WHERE id = 1;
 
 COMMIT;
 
--- 3. Проверка ПОСЛЕ COMMIT появился заказ 21, позиция в нём, остаток игры id=1 стал 13
+-- 03. Проверка ПОСЛЕ COMMIT (появился заказ 21, позиция в нём, остаток игры id=1 стал 13)
 SELECT * FROM orders WHERE id = 21;
 SELECT * FROM order_items WHERE order_id = 21;
 SELECT id, title, stock_qty FROM games WHERE id = 1;
 
+-- СЦЕНАРИЙ Б. ОШИБКА И ОТКАТ (ROLLBACK)
 
-
--- СЦЕНАРИЙ Б. ОШИБКА И ОТКАТ  — Заказ № 22
-
--- 01. Проверка ДО начала 
-SELECT * FROM orders WHERE id = 22;
-SELECT * FROM order_items WHERE order_id = 22;
+-- 01. Проверка ДО начала (смотрим последний заказ и остаток игры id=2)
+SELECT * FROM orders ORDER BY id DESC LIMIT 2;
 SELECT id, title, stock_qty FROM games WHERE id = 2;
 
--- 02. Старт транзакции и первый успешный шаг создание 22 закоза
+-- 02. Старт транзакции и первый успешный шаг (id заказа генерируется автоматически)
 BEGIN;
 
-INSERT INTO orders (id, client_id, employee_id, created_at, status)
-VALUES (22, 2, 2, NOW(), 'Оформлен');
+INSERT INTO orders (client_id, employee_id, created_at, status)
+VALUES (2, 2, NOW(), 'Оформлен')
+RETURNING id;
 
--- 03. Проверка ВНУТРИ транзакции
+-- 03. Проверка ВНУТРИ транзакции (в текущей сессии новый заказ с id=22 уже виден)
 SELECT * FROM orders WHERE id = 22;
 
--- 04. Второй шаг с ОШИБКОЙ добавляем несуществующую игру game_id = 999
+-- 04. Второй шаг с ОШИБКОЙ (добавляем несуществующую игру game_id = 999)
 INSERT INTO order_items (order_id, game_id, quantity, unit_price)
 VALUES (22, 999, 1, 3990.00);
 
+-- 05. Откат транзакции после ошибки
 ROLLBACK;
 
--- 05. Проверка ПОСЛЕ ROLLBACK 
+-- 06. Проверка ПОСЛЕ ROLLBACK (заказа 22 нет, база вернулась в исходное состояние)
 SELECT * FROM orders WHERE id = 22;
 SELECT * FROM order_items WHERE order_id = 22;
 SELECT id, title, stock_qty FROM games WHERE id = 2;
@@ -356,39 +363,39 @@ SELECT id, title, stock_qty FROM games WHERE id = 2;
 
 --Дз 6
 
--- 01. Увеличиение набора данных в таблице orders
-INSERT INTO orders (client_id, employee_id, created_at, status)
-SELECT
-    (i % 20) + 1,
-    (i % 20) + 1,
-    TIMESTAMP '2026-01-01 00:00:00' + (i || ' minutes')::interval,
-    'Выдан'
-FROM generate_series(1, 50000) AS i;
-ANALYZE orders;
--- 02. Замер ДО добавления индекса
-EXPLAIN ANALYZE
-SELECT
-    e.full_name AS seller,
-    DATE_TRUNC('month', o.created_at) AS sales_month,
-    COUNT(*) AS orders_count
-FROM orders o
-JOIN employees e ON o.employee_id = e.id
-WHERE o.created_at >= '2026-11-01 00:00:00'
-  AND o.created_at < '2026-12-01 00:00:00'
-GROUP BY e.full_name, sales_month
-HAVING COUNT(*) >= 3;
--- 03. Создание индекса по дате заказа
-CREATE INDEX idx_orders_created_at ON orders(created_at);
-ANALYZE orders;
--- 04. Замер ПОСЛЕ добавления индекса
-EXPLAIN ANALYZE
-SELECT
-    e.full_name AS seller,
-    DATE_TRUNC('month', o.created_at) AS sales_month,
-    COUNT(*) AS orders_count
-FROM orders o
-JOIN employees e ON o.employee_id = e.id
-WHERE o.created_at >= '2026-11-01 00:00:00'
-  AND o.created_at < '2026-12-01 00:00:00'
-GROUP BY e.full_name, sales_month
-HAVING COUNT(*) >= 3;
+-- -- 01. Увеличиение набора данных в таблице orders
+-- INSERT INTO orders (client_id, employee_id, created_at, status)
+-- SELECT
+--     (i % 20) + 1,
+--     (i % 20) + 1,
+--     TIMESTAMP '2026-01-01 00:00:00' + (i || ' minutes')::interval,
+--     'Выдан'
+-- FROM generate_series(1, 50000) AS i;
+-- ANALYZE orders;
+-- -- 02. Замер ДО добавления индекса
+-- EXPLAIN ANALYZE
+-- SELECT
+--     e.full_name AS seller,
+--     DATE_TRUNC('month', o.created_at) AS sales_month,
+--     COUNT(*) AS orders_count
+-- FROM orders o
+-- JOIN employees e ON o.employee_id = e.id
+-- WHERE o.created_at >= '2026-11-01 00:00:00'
+--   AND o.created_at < '2026-12-01 00:00:00'
+-- GROUP BY e.full_name, sales_month
+-- HAVING COUNT(*) >= 3;
+-- -- 03. Создание индекса по дате заказа
+-- CREATE INDEX idx_orders_created_at ON orders(created_at);
+-- ANALYZE orders;
+-- -- 04. Замер ПОСЛЕ добавления индекса
+-- EXPLAIN ANALYZE
+-- SELECT
+--     e.full_name AS seller,
+--     DATE_TRUNC('month', o.created_at) AS sales_month,
+--     COUNT(*) AS orders_count
+-- FROM orders o
+-- JOIN employees e ON o.employee_id = e.id
+-- WHERE o.created_at >= '2026-11-01 00:00:00'
+--   AND o.created_at < '2026-12-01 00:00:00'
+-- GROUP BY e.full_name, sales_month
+-- HAVING COUNT(*) >= 3;
