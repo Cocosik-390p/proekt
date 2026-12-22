@@ -1,0 +1,372 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #f7f4ef;
+  color: #292524;
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* Шапка */
+.header {
+  background: linear-gradient(135deg, #2b2144 0%, #3d2c5e 100%);
+  color: #ffffff;
+  padding: 18px 0;
+  margin-bottom: 24px;
+  border-bottom: 3px solid #d97706;
+}
+
+.header-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand-logo {
+  font-size: 20px;
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.brand-desc {
+  font-size: 14px;
+  color: #e2d9f3;
+  border-left: 1px solid #6b5399;
+  padding-left: 12px;
+}
+
+.nav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nav a {
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.nav a:hover {
+  background-color: #d97706;
+  border-color: #d97706;
+}
+
+/* Основная сетка */
+.workspace {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+  align-items: start;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid #e7e0d5;
+  box-shadow: 0 4px 12px rgba(43, 33, 68, 0.05);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #2b2144;
+}
+
+.hint {
+  font-size: 13px;
+  color: #78716c;
+  margin-bottom: 14px;
+}
+
+/* Поиск с рабочим чёрным крестиком */
+.search-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 220px;
+}
+
+.search-input {
+  padding: 8px 30px 8px 12px;
+  border: 1px solid #d6cfc2;
+  border-radius: 8px;
+  font-size: 14px;
+  width: 100%;
+  color: #292524;
+  background-color: #fcfbf9;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: #d97706;
+  background-color: #ffffff;
+}
+
+.search-input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.search-clear {
+  position: absolute;
+  right: 8px;
+  background: none;
+  border: none;
+  color: #000000;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+/* Таблицы */
+.table-wrap {
+  width: 100%;
+}
+
+.games-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.games-table th,
+.games-table td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #efeae1;
+  background-color: #ffffff;
+}
+
+.games-table th {
+  color: #78716c;
+  font-weight: 600;
+  font-size: 13px;
+  background-color: #faf8f5;
+}
+
+.row-disabled td {
+  color: #a8a29e;
+}
+
+/* Статусы */
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-ok {
+  background-color: #e6f4ea;
+  color: #1e6f3d;
+}
+
+.badge-low {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+
+.badge-out {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+
+/* Форма */
+.field {
+  margin-bottom: 14px;
+}
+
+.field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #44403c;
+}
+
+.field select,
+.field input {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid #d6cfc2;
+  border-radius: 8px;
+  font-size: 14px;
+  background-color: #fcfbf9;
+  color: #292524;
+}
+
+.field select:focus,
+.field input:focus {
+  outline: none;
+  border-color: #d97706;
+  background-color: #ffffff;
+}
+
+.selected-box {
+  background-color: #fdf8ee;
+  border: 1px solid #f3e2c0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.selected-title {
+  font-size: 12px;
+  color: #92400e;
+  margin-bottom: 4px;
+}
+
+.selected-list {
+  font-size: 14px;
+  font-weight: 600;
+  color: #2b2144;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 11px;
+  border: none;
+  border-radius: 8px;
+  background-color: #d97706;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-primary:disabled {
+  background-color: #b8b0a4;
+  cursor: not-allowed;
+}
+
+.form-note {
+  font-size: 12px;
+  color: #78716c;
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* Отчёт */
+.report-section {
+  margin-bottom: 40px;
+}
+
+.period-tag {
+  font-size: 13px;
+  font-weight: 600;
+  background-color: #f3e8ff;
+  color: #5b21b6;
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+
+/* Адаптация для телефона */
+@media (max-width: 768px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .brand-desc {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  .nav {
+    width: 100%;
+  }
+
+  .nav a {
+    flex: 1;
+    text-align: center;
+  }
+
+  .search-wrap {
+    width: 100%;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .games-table thead {
+    display: none;
+  }
+
+  .games-table,
+  .games-table tbody,
+  .games-table tr,
+  .games-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .games-table tr {
+    border: 1px solid #e7e0d5;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    background-color: #ffffff;
+  }
+
+  .games-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px dashed #efeae1;
+    text-align: right;
+  }
+
+  .games-table td:last-child {
+    border-bottom: none;
+  }
+
+  .games-table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 13px;
+    color: #78716c;
+    text-align: left;
+  }
+}
