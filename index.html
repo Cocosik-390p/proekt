@@ -28,14 +28,19 @@
       <section id="catalog" class="card">
         <div class="section-head">
           <h2>Каталог настольных игр</h2>
-          <form class="search-wrap">
-            <input type="search" class="search-input" placeholder="Поиск по названию...">
-            <button type="reset" class="search-clear" aria-label="Очистить">×</button>
+          <form class="search-wrap" id="search-form">
+            <input type="search" id="search-input" class="search-input" placeholder="Поиск по названию...">
+            <button type="button" id="search-clear" class="search-clear" aria-label="Очистить">×</button>
           </form>
         </div>
-        <p class="hint">Показаны популярные позиции (id 1–4) и дефицитные игры (id 18–19) для проверки статусов.</p>
+        <p class="hint">Полный каталог из 20 игр (листайте список внутри окна, чтобы выбрать нужные).</p>
 
-        <div class="table-wrap">
+        <div id="empty-search" class="empty-box" hidden>
+          <p>По вашему запросу игр не найдено.</p>
+          <button type="button" id="reset-search-btn" class="btn-secondary">Сбросить поиск</button>
+        </div>
+
+        <div class="table-wrap catalog-scroll" id="catalog-wrap">
           <table class="games-table">
             <thead>
               <tr>
@@ -47,95 +52,44 @@
                 <th>Статус</th>
               </tr>
             </thead>
-            <tbody>
-              <tr>
-                <td data-label="Выбор"><input type="checkbox"></td>
-                <td data-label="ID">№ 1</td>
-                <td data-label="Название игры">Каркассон</td>
-                <td data-label="Цена">2 490 ₽</td>
-                <td data-label="Остаток">15 шт.</td>
-                <td data-label="Статус"><span class="badge badge-ok">В наличии</span></td>
-              </tr>
-              <tr>
-                <td data-label="Выбор"><input type="checkbox"></td>
-                <td data-label="ID">№ 2</td>
-                <td data-label="Название игры">Колонизаторы (Catan)</td>
-                <td data-label="Цена">3 990 ₽</td>
-                <td data-label="Остаток">10 шт.</td>
-                <td data-label="Статус"><span class="badge badge-ok">В наличии</span></td>
-              </tr>
-              <tr>
-                <td data-label="Выбор"><input type="checkbox"></td>
-                <td data-label="ID">№ 3</td>
-                <td data-label="Название игры">Билет на поезд: Европа</td>
-                <td data-label="Цена">4 490 ₽</td>
-                <td data-label="Остаток">8 шт.</td>
-                <td data-label="Статус"><span class="badge badge-ok">В наличии</span></td>
-              </tr>
-              <tr>
-                <td data-label="Выбор"><input type="checkbox"></td>
-                <td data-label="ID">№ 4</td>
-                <td data-label="Название игры">Манчкин</td>
-                <td data-label="Цена">1 490 ₽</td>
-                <td data-label="Остаток">25 шт.</td>
-                <td data-label="Статус"><span class="badge badge-ok">В наличии</span></td>
-              </tr>
-              <tr>
-                <td data-label="Выбор"><input type="checkbox"></td>
-                <td data-label="ID">№ 18</td>
-                <td data-label="Название игры">Ужас Аркхэма</td>
-                <td data-label="Цена">5 990 ₽</td>
-                <td data-label="Остаток">2 шт.</td>
-                <td data-label="Статус"><span class="badge badge-low">Мало</span></td>
-              </tr>
-              <tr class="row-disabled">
-                <td data-label="Выбор"><input type="checkbox" disabled></td>
-                <td data-label="ID">№ 19</td>
-                <td data-label="Название игры">Дюна: Империя</td>
-                <td data-label="Цена">6 490 ₽</td>
-                <td data-label="Остаток">0 шт.</td>
-                <td data-label="Статус"><span class="badge badge-out">Нет в наличии</span></td>
-              </tr>
-            </tbody>
+            <tbody id="games-tbody"></tbody>
           </table>
         </div>
       </section>
 
       <aside id="order-form" class="card form-card">
         <h2>Новый заказ</h2>
-        <form>
+        <form id="order-create-form" novalidate>
           <div class="field">
             <label for="client">Покупатель (по карте посетителя)</label>
             <select id="client" name="client_id">
-              <option value="1" selected>CARD-0001 — Абрамов Сергей</option>
-              <option value="2">CARD-0002 — Белова Ирина</option>
-              <option value="3">CARD-0003 — Власов Павел</option>
+              <option value="">— Выберите покупателя —</option>
             </select>
           </div>
 
           <div class="field">
             <label for="employee">Продавец-консультант</label>
-            <select id="employee" name="employee_id">
-              <option value="1">Иванов Алексей Петрович</option>
-              <option value="2" selected>Смирнова Елена Сергеевна</option>
-            </select>
+            <select id="employee" name="employee_id"></select>
           </div>
 
           <div class="field">
-            <label for="qty">Количество коробок (на позицию)</label>
-            <input type="number" id="qty" name="quantity" value="1" min="1" max="10">
+            <label for="qty">Количество коробок (на каждую игру)</label>
+            <input type="number" id="qty" name="quantity" value="1" min="1" max="50">
           </div>
 
           <div class="selected-box">
             <div class="selected-title">Выбранные игры:</div>
-            <div class="selected-list">Пока не выбраны</div>
+            <div class="selected-list" id="selected-list">Пока не выбраны</div>
           </div>
 
-          <button type="submit" class="btn-primary" disabled title="Пока не работает">
+          <div id="form-error" class="msg-error" hidden></div>
+
+          <button type="submit" class="btn-primary">
             Оформить заказ
           </button>
-          <p class="form-note">Пока не работает</p>
         </form>
+
+        <div id="order-result" class="msg-success" hidden></div>
       </aside>
 
     </div>
@@ -194,5 +148,6 @@
     </section>
   </main>
 
+  <script src="app.js"></script>
 </body>
 </html>

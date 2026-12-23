@@ -114,7 +114,7 @@ h2 {
   margin-bottom: 14px;
 }
 
-/* Поиск с рабочим чёрным крестиком */
+/* Поиск с чёрным крестиком */
 .search-wrap {
   position: relative;
   display: inline-flex;
@@ -156,9 +156,52 @@ h2 {
   padding: 0 4px;
 }
 
-/* Таблицы */
+/* Пустой результат поиска */
+.empty-box {
+  text-align: center;
+  padding: 24px 16px;
+  border: 1px dashed #d6cfc2;
+  border-radius: 10px;
+  background-color: #faf8f5;
+  color: #57534e;
+  font-size: 14px;
+}
+
+.btn-secondary {
+  margin-top: 10px;
+  padding: 7px 14px;
+  border: 1px solid #d6cfc2;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #2b2144;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background-color: #f5f0e6;
+}
+
+/* Таблицы и прокрутка каталога */
 .table-wrap {
   width: 100%;
+}
+
+.catalog-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid #efeae1;
+  border-radius: 8px;
+  padding-right: 4px;
+}
+
+.catalog-scroll .games-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background-color: #faf8f5;
+  box-shadow: 0 1px 0 #efeae1;
 }
 
 .games-table {
@@ -247,7 +290,7 @@ h2 {
   border: 1px solid #f3e2c0;
   border-radius: 8px;
   padding: 10px 12px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .selected-title {
@@ -274,16 +317,34 @@ h2 {
   cursor: pointer;
 }
 
-.btn-primary:disabled {
-  background-color: #b8b0a4;
-  cursor: not-allowed;
+.btn-primary:hover {
+  background-color: #b45309;
 }
 
-.form-note {
-  font-size: 12px;
-  color: #78716c;
-  text-align: center;
-  margin-top: 8px;
+/* Сообщения об ошибке и успехе */
+.msg-error {
+  background-color: #fee2e2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.msg-success {
+  background-color: #e6f4ea;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+
+.msg-success ul {
+  margin-top: 6px;
+  padding-left: 18px;
 }
 
 /* Отчёт */
@@ -326,6 +387,11 @@ h2 {
 
   .card {
     padding: 16px;
+  }
+
+  .catalog-scroll {
+    max-height: 420px;
+    padding: 8px;
   }
 
   .games-table thead {
